@@ -1,0 +1,64 @@
+# Render Blueprint for the BAKAITI API (monorepo root).
+# The API lives in memelab-api/ (rootDir below); the canonical per-app copy
+# of this file is memelab-api/render.yaml. Migrations run as part of the
+# build, before the new release starts serving.
+databases:
+  - name: bakaiti-db
+    plan: free
+    databaseName: bakaiti
+    user: bakaiti
+services:
+  - type: web
+    name: bakaiti-api
+    runtime: node
+    plan: free
+    rootDir: memelab-api
+    buildCommand: npm install && npx prisma migrate deploy && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bakaiti-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Set this to the deployed Vercel origin (comma-separated if several).
+      - key: FRONTEND_URL
+        sync: false
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: TREND_DISCOVERY_ENABLED
+        value: "false"
+      - key: AI_MEME_ENABLED
+        value: "false"
+      - key: AI_MEME_AUTO_PUBLISH
+        value: "false"
+      - key: AI_MEME_MAX_RUNS_PER_DAY
+        value: "0"
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AI_IDEATION_PROVIDER
+        value: auto
+      - key: AI_LLM_PROVIDER
+        value: auto
+      - key: AI_GROQ_MODEL
+        value: openai/gpt-oss-120b
