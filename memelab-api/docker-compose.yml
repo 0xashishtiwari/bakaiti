@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: memelab-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: memelab
+      POSTGRES_PASSWORD: memelab
+      POSTGRES_DB: memelab
+    ports:
+      # Host 55432 avoids clashing with a locally installed PostgreSQL on 5432.
+      - "55432:5432"
+    volumes:
+      - memelab-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U memelab -d memelab"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  memelab-pgdata:

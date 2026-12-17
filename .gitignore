@@ -1,0 +1,23 @@
+# Dependencies / build output
+**/node_modules/
+**/.next/
+**/dist/
+**/build/
+**/out/
+**/coverage/
+
+# Env files & secrets (per-app .gitignore files also enforce this)
+.env
+.env.*
+!.env.example
+**/.env.local
+
+# Logs / misc
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Preserved pre-monorepo nested repo histories (local only, never commit)
+.git-backup-web/
+.git-backup-api/

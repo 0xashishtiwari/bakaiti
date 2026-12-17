@@ -1,0 +1,54 @@
+# Render Blueprint for the MemeLab API.
+# Alternative to configuring the dashboard manually (see README "Render deployment").
+# Migrations run as part of the build, before the new release starts serving.
+services:
+  - type: web
+    name: memelab-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npx prisma migrate deploy && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: FRONTEND_URL
+        sync: false
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: TREND_DISCOVERY_ENABLED
+        value: "false"
+      - key: AI_MEME_ENABLED
+        value: "false"
+      - key: AI_MEME_AUTO_PUBLISH
+        value: "false"
+      - key: AI_MEME_MAX_RUNS_PER_DAY
+        value: "0"
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AI_IDEATION_PROVIDER
+        value: auto
+      - key: AI_LLM_PROVIDER
+        value: auto
+      - key: AI_GROQ_MODEL
+        value: openai/gpt-oss-120b

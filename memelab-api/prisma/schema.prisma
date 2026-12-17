@@ -1,0 +1,367 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PostType {
+  MEME
+  TEXT
+
+  @@map("post_type")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique @db.VarChar(30)
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  displayName  String   @map("display_name") @db.VarChar(50)
+  avatarUrl    String?  @map("avatar_url") @db.VarChar(500)
+  bio          String?  @db.VarChar(160)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  posts    Post[]
+  likes    Like[]
+  comments Comment[]
+
+  @@index([username])
+  @@map("users")
+}
+
+model Post {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  type          PostType
+  content       String   @default("") @db.VarChar(2000)
+  imageUrl      String?  @map("image_url") @db.VarChar(500)
+  imagePublicId String?  @map("image_public_id") @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  author   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes    Like[]
+  comments Comment[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("posts")
+}
+
+model Template {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String    @db.VarChar(120)
+  imageUrl      String    @map("image_url") @db.VarChar(500)
+  imagePublicId String?   @map("image_public_id") @db.VarChar(255)
+  category      String    @db.VarChar(80)
+  isActive      Boolean   @default(true) @map("is_active")
+  // Trend provenance (set when a template is promoted from a trend candidate;
+  // null for manually seeded templates).
+  source        String?   @db.VarChar(30)
+  sourceUrl     String?   @map("source_url") @db.VarChar(500)
+  attribution   String?   @db.VarChar(200)
+  region        String?   @db.VarChar(10)
+  trendDate     DateTime? @map("trend_date") @db.Timestamptz(6)
+  trendScore    Float?    @map("trend_score")
+  candidateId   String?   @unique @map("candidate_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([category])
+  @@index([name])
+  @@index([region])
+  @@index([trendDate])
+  @@map("templates")
+}
+
+/// A meme/trend discovered from an external source. Candidates are reviewed
+/// by an admin before any asset becomes a usable Template.
+model TrendCandidate {
+  id              String   @id @default(uuid()) @db.Uuid
+  source          String   @db.VarChar(30)
+  externalId      String   @map("external_id") @db.VarChar(200)
+  name            String   @db.VarChar(200)
+  description     String?  @db.VarChar(500)
+  category        String?  @db.VarChar(80)
+  region          String?  @db.VarChar(10)
+  imageUrl        String?  @map("image_url") @db.VarChar(500)
+  imageWidth      Int?     @map("image_width")
+  imageHeight     Int?     @map("image_height")
+  sourceUrl       String?  @map("source_url") @db.VarChar(500)
+  attribution     String?  @db.VarChar(200)
+  engagement      Float?
+  engagementLabel String?  @map("engagement_label") @db.VarChar(120)
+  confidence      Float    @default(0)
+  explanation     String?  @db.VarChar(500)
+  status          String   @default("DISCOVERED") @db.VarChar(20)
+  sourcesSeen     Int      @default(1) @map("sources_seen")
+  trendScore      Float?   @map("trend_score")
+  firstSeenAt     DateTime @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt      DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  templateId      String?  @map("template_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([source, externalId])
+  @@index([status])
+  @@index([category])
+  @@index([region])
+  @@index([lastSeenAt])
+  @@map("trend_candidates")
+}
+
+/// One autonomous AI-meme-engine run. Also serves as the scheduler's
+/// DB-backed execution lock (lockedBy/lockExpiresAt) and the LangGraph
+/// thread id (the job id itself). Status is a VarChar with app-level
+/// values (QUEUED|RUNNING|WAITING_APPROVAL|COMPLETED|FAILED), matching
+/// the TrendCandidate.status convention.
+model MemeGenerationJob {
+  id            String    @id @default(uuid()) @db.Uuid
+  trigger       String    @db.VarChar(20)
+  status        String    @default("QUEUED") @db.VarChar(20)
+  discovered    Int       @default(0)
+  created       Int       @default(0)
+  updated       Int       @default(0)
+  expired       Int       @default(0)
+  candidates    Int       @default(0)
+  duplicates    Int       @default(0)
+  researched    Int       @default(0)
+  ideasGenerated Int      @default(0) @map("ideas_generated")
+  ideasAccepted  Int      @default(0) @map("ideas_accepted")
+  ideasRejected  Int      @default(0) @map("ideas_rejected")
+  inputTokens    Int      @default(0) @map("input_tokens")
+  outputTokens   Int      @default(0) @map("output_tokens")
+  generated     Int       @default(0)
+  published     Int       @default(0)
+  rejected      Int       @default(0)
+  searchCalls   Int       @default(0) @map("search_calls")
+  llmCalls      Int       @default(0) @map("llm_calls")
+  imageCalls    Int       @default(0) @map("image_calls")
+  estCostUsd    Float     @default(0) @map("est_cost_usd")
+  error         String?   @db.VarChar(1000)
+  lockedBy      String?   @map("locked_by") @db.VarChar(120)
+  lockExpiresAt DateTime? @map("lock_expires_at") @db.Timestamptz(6)
+  startedAt     DateTime? @map("started_at") @db.Timestamptz(6)
+  finishedAt    DateTime? @map("finished_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@map("meme_generation_jobs")
+}
+
+/// Web-research result for one trend candidate (AI engine Phase 2).
+/// Status is app-level: RESEARCHED (draft) → VERIFIED → QUALIFIED, or
+/// REJECTED with rejectionReasons. Evidence URLs are every URL returned
+/// by the search provider; sources are the subset the synthesis cited.
+model TrendResearch {
+  id               String   @id @default(uuid()) @db.Uuid
+  candidateId      String   @unique @map("candidate_id") @db.Uuid
+  jobId            String?  @map("job_id") @db.Uuid
+  status           String   @default("RESEARCHED") @db.VarChar(20)
+  summary          String   @db.VarChar(1000)
+  verifiedFacts    Json     @map("verified_facts")
+  sources          Json     @default("[]")
+  evidenceUrls     Json     @default("[]") @map("evidence_urls")
+  fabricatedRefs   Boolean  @default(false) @map("fabricated_refs")
+  region           String?  @db.VarChar(10)
+  language         String?  @db.VarChar(20)
+  category         String?  @db.VarChar(80)
+  confidence       Float    @default(0)
+  memePotential    Float    @default(0) @map("meme_potential")
+  isMemeWorthy     Boolean  @default(false) @map("is_meme_worthy")
+  opportunityScore Float?   @map("opportunity_score")
+  rejectionReasons Json?    @map("rejection_reasons")
+  provider         String?  @db.VarChar(40)
+  model            String?  @db.VarChar(80)
+  searchCalls      Int      @default(0) @map("search_calls")
+  llmCalls         Int      @default(0) @map("llm_calls")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status])
+  @@index([jobId])
+  @@map("trend_research")
+}
+
+/// One original meme concept generated from a QUALIFIED TrendResearch row
+/// (AI engine Phase 3). Status is app-level: ACCEPTED (passed deterministic
+/// quality + dedupe evaluation) or REJECTED with rejectionReasons persisted.
+/// dedupeKey = sha256(normalized title|caption); unique per research record
+/// so workflow retries update the same row instead of duplicating ideas.
+/// candidateId/researchId/jobId are plain uuids (no FK relations), matching
+/// the TrendResearch/MemeGenerationJob convention in this schema.
+model MemeIdea {
+  id              String    @id @default(uuid()) @db.Uuid
+  sourceTrendId   String    @map("source_trend_id") @db.Uuid
+  researchId      String    @map("research_id") @db.Uuid
+  jobId           String?   @map("job_id") @db.Uuid
+  title           String    @db.VarChar(200)
+  caption         String    @db.VarChar(500)
+  setup           String    @db.VarChar(500)
+  punchline       String    @db.VarChar(500)
+  format          String    @db.VarChar(80)
+  targetAudience  String    @map("target_audience") @db.VarChar(120)
+  language        String    @db.VarChar(20)
+  humorStyle      String    @map("humor_style") @db.VarChar(80)
+  contextSummary  String    @map("context_summary") @db.VarChar(1000)
+  confidence      Float     @default(0)
+  status          String    @default("ACCEPTED") @db.VarChar(20)
+  qualityScores   Json      @map("quality_scores")
+  rejectionReasons Json?    @map("rejection_reasons")
+  dedupeKey       String    @map("dedupe_key") @db.VarChar(64)
+  provider        String?   @db.VarChar(40)
+  model           String?   @db.VarChar(80)
+  inputTokens     Int?      @map("input_tokens")
+  outputTokens    Int?      @map("output_tokens")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([researchId, dedupeKey])
+  @@index([sourceTrendId])
+  @@index([researchId])
+  @@index([status])
+  @@index([jobId])
+  @@map("meme_ideas")
+}
+
+/// Finished meme image generated from an ACCEPTED MemeIdea (Phase 4).
+/// One row per idea (ideaId unique) — generation retries upsert the same row,
+/// replacing the Cloudinary asset. Status lifecycle (Phase 5):
+/// PENDING_REVIEW → APPROVED → PUBLISHING → PUBLISHED, or → REJECTED;
+/// FAILED = quality/rights/upload failure (rejectionReasons persisted).
+/// Nothing publishes without an explicit admin publish action after approval.
+/// postId (@unique) is the publish idempotency anchor. ideaId/researchId/
+/// jobId/templateId are plain uuids (no FK relations), matching the existing
+/// loose-uuid convention in this schema.
+model GeneratedMeme {
+  id               String    @id @default(uuid()) @db.Uuid
+  ideaId           String    @unique @map("idea_id") @db.Uuid
+  researchId       String    @map("research_id") @db.Uuid
+  sourceTrendId    String    @map("source_trend_id") @db.Uuid
+  jobId            String?   @map("job_id") @db.Uuid
+  method           String    @db.VarChar(20)
+  templateId       String?   @map("template_id") @db.Uuid
+  templateSource   String?   @map("template_source") @db.VarChar(30)
+  templateSourceUrl String?  @map("template_source_url") @db.VarChar(500)
+  attribution      String?   @db.VarChar(200)
+  rightsStatus     String    @map("rights_status") @db.VarChar(30)
+  rightsBasis      String?   @map("rights_basis") @db.VarChar(200)
+  imageUrl         String?   @map("image_url") @db.VarChar(500)
+  imagePublicId    String?   @map("image_public_id") @db.VarChar(255)
+  width            Int?
+  height           Int?
+  format           String?   @db.VarChar(20)
+  imageHash        String?   @map("image_hash") @db.VarChar(64)
+  generationProvider String? @map("generation_provider") @db.VarChar(40)
+  generationModel  String?   @map("generation_model") @db.VarChar(80)
+  status           String    @default("PENDING_REVIEW") @db.VarChar(20)
+  qualityScores    Json      @map("quality_scores")
+  rejectionReasons Json?     @map("rejection_reasons")
+  reviewReason     String?   @map("review_reason") @db.VarChar(500)
+  reviewedBy       String?   @map("reviewed_by") @db.Uuid
+  reviewedAt       DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  postId           String?   @unique @map("post_id") @db.Uuid
+  publishedBy      String?   @map("published_by") @db.Uuid
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status])
+  @@index([method])
+  @@index([templateId])
+  @@index([jobId])
+  @@index([imageHash])
+  @@map("generated_memes")
+}
+
+/// Append-only admin audit trail for one GeneratedMeme (Phase 5): every
+/// approval, rejection, internal note, publication, and failed publication
+/// attempt is recorded with the actor and timestamp. action is app-level:
+/// APPROVED | REJECTED | NOTE | PUBLISHED | PUBLISH_FAILED.
+/// Approval is a human decision record — never proof of copyright ownership.
+model GeneratedMemeEvent {
+  id               String   @id @default(uuid()) @db.Uuid
+  generatedMemeId  String   @map("generated_meme_id") @db.Uuid
+  actorId          String?  @map("actor_id") @db.Uuid
+  action           String   @db.VarChar(30)
+  reason           String?  @db.VarChar(500)
+  postId           String?  @map("post_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([generatedMemeId])
+  @@index([createdAt])
+  @@map("generated_meme_events")
+}
+
+/// Timestamped engagement snapshot for one AI-published post (Phase 6).
+/// One row per (postId, hourly windowStart) — re-collecting within the same
+/// hour upserts the same row instead of duplicating. likes/comments are
+/// counted from the real Like/Comment tables; views/shares are NULL when
+/// BAKAITI does not track them (unavailable is never recorded as zero).
+/// Idea dimensions (category/format/language/humorStyle) are denormalized
+/// at capture time so historical snapshots survive later edits.
+model MemePerformanceSnapshot {
+  id               String    @id @default(uuid()) @db.Uuid
+  generatedMemeId  String    @map("generated_meme_id") @db.Uuid
+  ideaId           String    @map("idea_id") @db.Uuid
+  postId           String    @map("post_id") @db.Uuid
+  researchId       String?   @map("research_id") @db.Uuid
+  sourceTrendId    String?   @map("source_trend_id") @db.Uuid
+  category         String?   @db.VarChar(80)
+  format           String?   @db.VarChar(80)
+  language         String?   @db.VarChar(20)
+  humorStyle       String?   @map("humor_style") @db.VarChar(80)
+  likes            Int       @default(0)
+  comments         Int       @default(0)
+  views            Int?
+  shares           Int?
+  windowStart      DateTime  @map("window_start") @db.Timestamptz(6)
+  capturedAt       DateTime  @default(now()) @map("captured_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([postId, windowStart])
+  @@index([generatedMemeId])
+  @@index([ideaId])
+  @@index([capturedAt])
+  @@index([category])
+  @@index([format])
+  @@index([language])
+  @@index([humorStyle])
+  @@map("meme_performance_snapshots")
+}
+
+model Like {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+  @@map("likes")
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  content   String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+  @@map("comments")
+}
