@@ -183,8 +183,14 @@ comment → trending → profile) pass against `docker compose` Postgres.
 1. Create a **PostgreSQL** database on Render; copy its internal
    `DATABASE_URL`.
 2. Create a **Web Service** from this repo:
-   - **Build command:** `npm install && npx prisma migrate deploy && npm run build`
+   - **Build command:** `npm install && npx prisma migrate deploy && npx prisma generate && npm run build`
    - **Start command:** `npm start`
+   - `typescript` and the `@types/*` packages used by `src/` deliberately
+     live in `dependencies` (not `devDependencies`): Render builds with
+     `NODE_ENV=production`, where `npm install` omits devDependencies —
+     with them in dev, `tsc` fails with `TS2688: Cannot find type
+     definition file for 'node'`. Test-only types (`@types/supertest`)
+     stay in devDependencies.
    - Health check path: `/health`
    Migrations run during build (never `prisma migrate dev` at startup).
    Equivalently, use the included `render.yaml` blueprint.

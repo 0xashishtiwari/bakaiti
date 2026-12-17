@@ -278,7 +278,8 @@ Deploy the backend first (the frontend needs its URL), then wire origins.
 **Backend → Render.** New → **Blueprint** on this repo uses the root
 `render.yaml` (creates the Postgres DB + web service with
 `rootDir: memelab-api`; build `npm install && npx prisma migrate deploy &&
-npm run build`, start `npm start`, health check `/health`). Manual
+npx prisma generate && npm run build`, start `npm start`, health check
+`/health`). Manual
 equivalent: create PostgreSQL, then a Web Service with Root Directory
 `memelab-api` and those commands. Supply the `sync: false` env vars
 (`DATABASE_URL` comes from the DB in the blueprint; add `FRONTEND_URL`
