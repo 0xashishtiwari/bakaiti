@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Compass, Home, Images, LayoutTemplate, LogOut, PenSquare, ShieldCheck, User } from "lucide-react";
+import { Compass, Home, Images, LayoutTemplate, LogOut, PenSquare, RefreshCw, ShieldCheck, User } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { UserAvatar } from "@/components/user-avatar";
 import { ThemeToggle } from "@/components/theme-provider";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BakaitiLoader } from "@/components/app-loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +57,7 @@ interface NavItem {
 export function SiteSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, status, logout } = useAuth();
+  const { user, status, refresh, logout } = useAuth();
   const isAuthenticated = status === "authenticated" && !!user;
 
   const mainNav: NavItem[] = [
@@ -182,7 +182,26 @@ export function SiteSidebar() {
       <div className="mt-auto space-y-3 border-t border-border pt-4">
         <ThemeToggle />
         {status === "loading" ? (
-          <Skeleton className="h-[52px] rounded-xl" />
+          <div className="flex h-[52px] items-center justify-center rounded-xl border border-border bg-card px-3">
+            <BakaitiLoader label="Restoring session…" />
+          </div>
+        ) : status === "error" ? (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2.5"
+          >
+            <span className="min-w-0 flex-1 text-xs leading-snug text-muted-foreground">
+              Couldn&apos;t restore your session.
+            </span>
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-medium shadow-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <RefreshCw className="size-3.5" aria-hidden />
+              Retry
+            </button>
+          </div>
         ) : isAuthenticated ? (
           <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1.5 shadow-sm transition-colors duration-150 hover:border-foreground/20">
             <Link

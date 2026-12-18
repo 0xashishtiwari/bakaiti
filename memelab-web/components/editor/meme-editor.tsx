@@ -264,7 +264,7 @@ export function MemeEditor({
   imageUrl?: string;
   imageName?: string;
 }) {
-  const { user, status } = useAuth();
+  const { user, status, error: authError, refresh } = useAuth();
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const fabricRef = useRef<Canvas | null>(null);
@@ -408,7 +408,6 @@ export function MemeEditor({
   const { create, pending: createPending } = useCreatePost();
   const { update, pending: updatePending } = useUpdatePost();
   const publishing = createPending || updatePending;
-  const isAuthenticated = status === "authenticated" && !!user;
 
   /* ------------------------------ viewport ------------------------------ */
 
@@ -3062,7 +3061,7 @@ export function MemeEditor({
       </header>
 
       {/* Banners */}
-      {(loadError || blocked || notice || publishedPostId || pendingDraft || (!isAuthenticated && status !== "loading")) ? (
+      {(loadError || blocked || notice || publishedPostId || pendingDraft || status === "unauthenticated" || status === "error") ? (
         <div className="z-10 space-y-2 border-b border-border bg-background px-3 py-2 sm:px-4">
           {loadError ? <ErrorState error={loadError} title="Something needs attention" onRetry={() => setLoadError(null)} /> : null}
           {blocked ? (
@@ -3099,7 +3098,10 @@ export function MemeEditor({
               </div>
             </div>
           ) : null}
-          {!isAuthenticated && status !== "loading" ? (
+          {status === "error" ? (
+            <ErrorState error={authError} title="Couldn't check your session" onRetry={() => void refresh()} />
+          ) : null}
+          {status === "unauthenticated" ? (
             <UnauthenticatedPrompt message="You can design freely, but log in to publish your meme." />
           ) : null}
         </div>

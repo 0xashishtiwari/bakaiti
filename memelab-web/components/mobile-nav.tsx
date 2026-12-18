@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Compass, Home, LayoutTemplate, PenSquare, User } from "lucide-react";
+import { Compass, Home, LayoutTemplate, PenSquare, RefreshCw, User } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { BakaitiLoader } from "@/components/app-loader";
 import { Logo } from "@/components/site-sidebar";
 import { UserAvatar } from "@/components/user-avatar";
 import { ThemeToggle } from "@/components/theme-provider";
@@ -20,7 +21,7 @@ const ITEMS = [
 
 export function MobileNav() {
   const pathname = usePathname();
-  const { user, status } = useAuth();
+  const { user, status, refresh } = useAuth();
   const isAuthenticated = status === "authenticated" && !!user;
   const profileHref = isAuthenticated ? `/users/${user.username}` : "/login";
 
@@ -37,11 +38,22 @@ export function MobileNav() {
             <Link href={profileHref} aria-label="Your profile">
               <UserAvatar user={user} size="sm" />
             </Link>
-          ) : status !== "loading" ? (
+          ) : status === "loading" ? (
+            <BakaitiLoader />
+          ) : status === "error" ? (
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              aria-label="Retry session check"
+              className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <RefreshCw className="size-4" aria-hidden />
+            </button>
+          ) : (
             <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
               Log in
             </Link>
-          ) : null}
+          )}
         </div>
       </header>
 

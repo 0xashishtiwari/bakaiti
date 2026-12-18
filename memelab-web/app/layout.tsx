@@ -4,6 +4,7 @@ import Script from "next/script";
 import { Geist, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/hooks/use-auth";
+import { AppLoader } from "@/components/app-loader";
 import { AppShell } from "@/components/app-shell";
 import { MotionRoot } from "@/components/motion-root";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -75,15 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <MotionRoot>
             <TooltipProvider delay={400}>
-            <Suspense
-              fallback={
-                <header className="sticky top-0 z-40 border-b border-border bg-background/90">
-                  <div className="mx-auto flex h-14 max-w-6xl items-center px-4 text-title font-bold tracking-[-0.03em] sm:px-6">
-                    bakaiti
-                  </div>
-                </header>
-              }
-            >
+            <Suspense fallback={<AppLoader className="min-h-dvh" />}>
               <AppShell>{children}</AppShell>
             </Suspense>
             </TooltipProvider>

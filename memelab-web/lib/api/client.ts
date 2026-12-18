@@ -57,19 +57,21 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
 
 export interface RequestOptions {
   signal?: AbortSignal;
+  /** Per-request timeout override (ms); defaults to the instance timeout. */
+  timeout?: number;
 }
 
 export const api = {
   get<T>(url: string, params?: Record<string, unknown>, options?: RequestOptions): Promise<T> {
-    return request<T>({ method: "GET", url, params, signal: options?.signal });
+    return request<T>({ method: "GET", url, params, signal: options?.signal, timeout: options?.timeout });
   },
   post<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    return request<T>({ method: "POST", url, data, signal: options?.signal });
+    return request<T>({ method: "POST", url, data, signal: options?.signal, timeout: options?.timeout });
   },
   patch<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    return request<T>({ method: "PATCH", url, data, signal: options?.signal });
+    return request<T>({ method: "PATCH", url, data, signal: options?.signal, timeout: options?.timeout });
   },
   delete<T>(url: string, options?: RequestOptions): Promise<T> {
-    return request<T>({ method: "DELETE", url, signal: options?.signal });
+    return request<T>({ method: "DELETE", url, signal: options?.signal, timeout: options?.timeout });
   },
 };

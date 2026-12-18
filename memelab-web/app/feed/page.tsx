@@ -527,7 +527,7 @@ function TrendingFeed() {
 }
 
 export default function FeedPage() {
-  const { user, status } = useAuth();
+  const { user, status, error: authError, refresh } = useAuth();
   const isAuthenticated = status === "authenticated" && !!user;
   const {
     posts,
@@ -619,6 +619,10 @@ export default function FeedPage() {
               </motion.p>
             ) : null}
           </>
+          ) : status === "error" ? (
+            <div className="border-b border-border px-4 py-3.5 sm:px-5">
+              <ErrorState error={authError} title="Couldn't check your session" onRetry={() => void refresh()} />
+            </div>
           ) : (
             <div className="border-b border-border px-4 py-3.5 sm:px-5">
               <UnauthenticatedPrompt message="Log in to post, like and comment. Browsing is open to everyone." />

@@ -46,7 +46,9 @@ export const authApi = {
     return api.post("/auth/logout");
   },
   me(options?: RequestOptions): Promise<{ user: PublicUser }> {
-    return api.get("/auth/me", undefined, options);
+    // 60s, not the instance-default 30s: on the free Render plan the API
+    // sleeps when idle and the wake-up request can take well over 30s.
+    return api.get("/auth/me", undefined, { timeout: 60_000, ...options });
   },
 };
 

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ErrorState, UnauthenticatedPrompt } from "@/components/feedback-states";
+import { BakaitiLoader } from "@/components/app-loader";
 import { UserAvatar } from "@/components/user-avatar";
 import { formatRelativeTime } from "@/lib/format";
 import type { ApiError } from "@/lib/api/errors";
@@ -22,7 +23,7 @@ export function CommentSection({
   enabled: boolean;
   onCountDelta: (delta: number) => void;
 }) {
-  const { user, status } = useAuth();
+  const { user, status, error: authError, refresh } = useAuth();
   const {
     comments,
     hasMore,
@@ -167,7 +168,11 @@ export function CommentSection({
               </div>
             </div>
           </form>
-        ) : status === "unauthenticated" || status === "error" ? (
+        ) : status === "loading" ? (
+          <BakaitiLoader label="Checking your session…" />
+        ) : status === "error" ? (
+          <ErrorState error={authError} title="Couldn't check your session" onRetry={() => void refresh()} />
+        ) : status === "unauthenticated" ? (
           <UnauthenticatedPrompt message="Log in to join the conversation." />
         ) : null}
       </div>

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppLoader } from "@/components/app-loader";
 import { cn } from "@/lib/utils";
 
 const LIMIT = 20;
@@ -193,7 +194,7 @@ function CandidateCard({
 }
 
 function AdminTrendsContent() {
-  const { user, status } = useAuth();
+  const { user, status, error: authError, refresh } = useAuth();
   const [statusFilter, setStatusFilter] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -244,8 +245,18 @@ function AdminTrendsContent() {
   if (status === "loading") {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-        <Skeleton className="h-8 w-56 rounded-lg" />
-        <Skeleton className="mt-4 h-40 rounded-xl" />
+        <AppLoader message="Checking your session…" className="min-h-[40dvh]" />
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+        <SectionHeading title="Trend review" description="Review discovered trends before they become templates." />
+        <div className="mt-6">
+          <ErrorState error={authError} title="Couldn't check your session" onRetry={() => void refresh()} />
+        </div>
       </div>
     );
   }

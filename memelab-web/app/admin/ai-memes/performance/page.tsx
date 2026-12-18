@@ -16,6 +16,7 @@ import {
 } from "@/components/feedback-states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppLoader } from "@/components/app-loader";
 import { cn } from "@/lib/utils";
 
 function DimensionTable({ title, rows }: { title: string; rows: DimensionAggregate[] }) {
@@ -64,7 +65,7 @@ function DimensionTable({ title, rows }: { title: string; rows: DimensionAggrega
 }
 
 function AdminPerformanceContent() {
-  const { user, status } = useAuth();
+  const { user, status, error: authError, refresh } = useAuth();
   const { dashboard, loading, error, refetch } = usePerformanceDashboard();
   const [collecting, setCollecting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -92,8 +93,18 @@ function AdminPerformanceContent() {
   if (status === "loading") {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-        <Skeleton className="h-8 w-56 rounded-lg" />
-        <Skeleton className="mt-4 h-40 rounded-xl" />
+        <AppLoader message="Checking your session…" className="min-h-[40dvh]" />
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+        <SectionHeading title="AI meme performance" description="Engagement of published AI memes over time." />
+        <div className="mt-6">
+          <ErrorState error={authError} title="Couldn't check your session" onRetry={() => void refresh()} />
+        </div>
       </div>
     );
   }

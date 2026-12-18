@@ -109,7 +109,7 @@ const formMotion = {
 
 export function LoginForm({ next }: { next?: string }) {
   const router = useRouter();
-  const { login, status } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
@@ -160,7 +160,7 @@ export function LoginForm({ next }: { next?: string }) {
         />
         <FieldError message={error?.fieldMessage("password")} />
       </div>
-      <Button type="submit" className={submitClass} disabled={pending || status === "loading"}>
+      <Button type="submit" className={submitClass} disabled={pending}>
         {pending ? "Logging in…" : "Log in"}
       </Button>
       <p className="pt-1 text-center text-sm text-muted-foreground">

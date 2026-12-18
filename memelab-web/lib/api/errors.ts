@@ -11,17 +11,41 @@ export class ApiError extends Error {
   readonly errors: ApiFieldError[];
   /** True when the request never reached the API (network / down server). */
   readonly isNetworkError: boolean;
+  /** True when the caller aborted the request (AbortController / unmount). */
+  readonly isCancelled: boolean;
+  /** True when the request exceeded its timeout (e.g. API waking from sleep). */
+  readonly isTimeout: boolean;
 
-  constructor(message: string, options?: { status?: number; errors?: ApiFieldError[]; isNetworkError?: boolean }) {
+  constructor(
+    message: string,
+    options?: {
+      status?: number;
+      errors?: ApiFieldError[];
+      isNetworkError?: boolean;
+      isCancelled?: boolean;
+      isTimeout?: boolean;
+    },
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = options?.status ?? 0;
     this.errors = options?.errors ?? [];
     this.isNetworkError = options?.isNetworkError ?? false;
+    this.isCancelled = options?.isCancelled ?? false;
+    this.isTimeout = options?.isTimeout ?? false;
   }
 
   get isUnauthorized(): boolean {
     return this.status === 401;
+  }
+
+  /**
+   * Transient failures worth retrying: network unreachable, timeouts
+   * (free-tier API cold starts), rate limiting and 5xx responses.
+   * Cancellations and 4xx client errors are never retryable.
+   */
+  get isRetryable(): boolean {
+    return !this.isCancelled && (this.isNetworkError || this.status === 429 || this.status >= 500);
   }
 
   get isNotFound(): boolean {
@@ -46,7 +70,13 @@ export function toApiError(error: unknown): ApiError {
       });
     }
     if (error.code === "ERR_CANCELED") {
-      return new ApiError("Request cancelled", { isNetworkError: true });
+      return new ApiError("Request cancelled", { isCancelled: true });
+    }
+    if (error.code === "ECONNABORTED") {
+      return new ApiError(
+        "The server took too long to respond — it may be waking up. Please try again in a moment.",
+        { isNetworkError: true, isTimeout: true },
+      );
     }
     if (!error.response) {
       return new ApiError(
@@ -61,5 +91,7 @@ export function toApiError(error: unknown): ApiError {
 }
 
 export function isCancellation(error: unknown): boolean {
-  return axios.isCancel(error);
+  // Client code receives ApiError (converted in lib/api/client), never the
+  // raw axios cancel — recognize both shapes.
+  return axios.isCancel(error) || (error instanceof ApiError && error.isCancelled);
 }
