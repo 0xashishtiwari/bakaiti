@@ -3,11 +3,23 @@ import { ApiError, toApiError } from "./errors";
 import type { ApiSuccess } from "./types";
 
 /**
- * Base URL: NEXT_PUBLIC_API_URL (e.g. http://localhost:3000/api/v1).
+ * Base URL: NEXT_PUBLIC_API_URL (e.g. http://localhost:4000/api/v1).
+ * The backend mounts every route under /api/v1, so a bare origin
+ * (https://<api>.onrender.com) is normalized by appending it — otherwise
+ * requests hit /posts, /auth/me, ... at the root and 404.
  * Authentication is an httpOnly cookie set by the backend, so every
  * request sends credentials and no token is ever stored client-side.
  */
-const baseURL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api/v1").replace(/\/$/, "");
+function normalizeApiBaseUrl(raw: string): string {
+  const trimmed = raw.replace(/\/+$/, "");
+  if (trimmed.endsWith("/api/v1")) return trimmed;
+  if (trimmed.endsWith("/api")) return `${trimmed}/v1`;
+  return `${trimmed}/api/v1`;
+}
+
+const baseURL = normalizeApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:4000/api/v1",
+);
 
 export const apiClient = axios.create({
   baseURL,
