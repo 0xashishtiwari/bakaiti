@@ -218,6 +218,7 @@ function AdminTrendsContent() {
     search: search || undefined,
     page,
     limit: LIMIT,
+    enabled: isAdmin,
   });
 
   const runDiscovery = async () => {

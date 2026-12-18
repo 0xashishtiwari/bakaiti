@@ -34,9 +34,13 @@ export function useTrendingTopics(limit = 10) {
   return { topics, loading, error };
 }
 
-/** Admin candidate list with status/category/region/search filters. */
-export function useAdminTrends(params: ListCandidatesParams) {
-  const { status, category, region, search, page = 1, limit = 20 } = params;
+/**
+ * Admin candidate list with status/category/region/search filters.
+ * Pass `enabled: false` until the session is confirmed authenticated so
+ * the admin endpoint is not called (401 noise) during auth restore.
+ */
+export function useAdminTrends(params: ListCandidatesParams & { enabled?: boolean }) {
+  const { status, category, region, search, page = 1, limit = 20, enabled = true } = params;
   const [candidates, setCandidates] = useState<TrendCandidate[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -51,6 +55,7 @@ export function useAdminTrends(params: ListCandidatesParams) {
   }
 
   const refetch = useCallback(async () => {
+    if (!enabled) return;
     setLoading(true);
     setError(null);
     try {
@@ -65,9 +70,10 @@ export function useAdminTrends(params: ListCandidatesParams) {
     } finally {
       setLoading(false);
     }
-  }, [status, category, region, search, page, limit]);
+  }, [enabled, status, category, region, search, page, limit]);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     trendsApi
       .adminList({ status, category, region, search, page, limit })
@@ -88,7 +94,7 @@ export function useAdminTrends(params: ListCandidatesParams) {
     return () => {
       cancelled = true;
     };
-  }, [queryKey, status, category, region, search, page, limit]);
+  }, [enabled, queryKey, status, category, region, search, page, limit]);
 
   return { candidates, total, totalPages, page, limit, loading, error, refetch };
 }

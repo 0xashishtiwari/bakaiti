@@ -5,13 +5,18 @@ import { aiMemesApi } from "@/lib/api/endpoints";
 import { ApiError, isCancellation } from "@/lib/api/errors";
 import type { PerformanceDashboard } from "@/lib/api/types";
 
-/** Admin AI-meme performance dashboard (latest snapshot per published post). */
-export function usePerformanceDashboard() {
+/**
+ * Admin AI-meme performance dashboard (latest snapshot per published post).
+ * Pass `enabled: false` until the session is confirmed authenticated so
+ * the admin endpoint is not called (401 noise) during auth restore.
+ */
+export function usePerformanceDashboard(enabled = true) {
   const [dashboard, setDashboard] = useState<PerformanceDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
 
   const refetch = useCallback(async () => {
+    if (!enabled) return;
     setLoading(true);
     setError(null);
     try {
@@ -24,9 +29,10 @@ export function usePerformanceDashboard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     aiMemesApi
       .getPerformanceDashboard()
@@ -45,7 +51,7 @@ export function usePerformanceDashboard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   return { dashboard, loading, error, refetch };
 }

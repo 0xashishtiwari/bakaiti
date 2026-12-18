@@ -66,7 +66,7 @@ function DimensionTable({ title, rows }: { title: string; rows: DimensionAggrega
 
 function AdminPerformanceContent() {
   const { user, status, error: authError, refresh } = useAuth();
-  const { dashboard, loading, error, refetch } = usePerformanceDashboard();
+  const { dashboard, loading, error, refetch } = usePerformanceDashboard(status === "authenticated" && !!user?.isAdmin);
   const [collecting, setCollecting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [collectError, setCollectError] = useState<string | null>(null);

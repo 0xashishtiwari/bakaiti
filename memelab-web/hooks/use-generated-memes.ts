@@ -5,8 +5,12 @@ import { aiMemesApi } from "@/lib/api/endpoints";
 import { ApiError, isCancellation } from "@/lib/api/errors";
 import type { GeneratedMeme } from "@/lib/api/types";
 
-/** Admin generated-meme list (Phase 4 review queue), newest first. */
-export function useAdminGeneratedMemes(status?: string, limit = 20) {
+/**
+ * Admin generated-meme list (Phase 4 review queue), newest first.
+ * Pass `enabled: false` until the session is confirmed authenticated so
+ * the admin endpoint is not called (401 noise) during auth restore.
+ */
+export function useAdminGeneratedMemes(status?: string, limit = 20, enabled = true) {
   const [memes, setMemes] = useState<GeneratedMeme[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -19,6 +23,7 @@ export function useAdminGeneratedMemes(status?: string, limit = 20) {
   }
 
   const refetch = useCallback(async () => {
+    if (!enabled) return;
     setLoading(true);
     setError(null);
     try {
@@ -31,9 +36,10 @@ export function useAdminGeneratedMemes(status?: string, limit = 20) {
     } finally {
       setLoading(false);
     }
-  }, [status, limit]);
+  }, [enabled, status, limit]);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     aiMemesApi
       .listGenerated({ status, limit })
@@ -52,7 +58,7 @@ export function useAdminGeneratedMemes(status?: string, limit = 20) {
     return () => {
       cancelled = true;
     };
-  }, [queryKey, status, limit]);
+  }, [enabled, queryKey, status, limit]);
 
   return { memes, loading, error, refetch };
 }

@@ -433,7 +433,7 @@ function AdminAiMemesContent() {
   const [statusFilter, setStatusFilter] = useState("");
 
   const isAdmin = status === "authenticated" && !!user?.isAdmin;
-  const { memes, loading, error, refetch } = useAdminGeneratedMemes(statusFilter || undefined);
+  const { memes, loading, error, refetch } = useAdminGeneratedMemes(statusFilter || undefined, 20, isAdmin);
 
   if (status === "loading") {
     return (
