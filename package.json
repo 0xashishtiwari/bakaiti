@@ -1,0 +1,19 @@
+{
+  "name": "memelab",
+  "version": "1.0.0",
+  "description": "> Internet pe bakaiti, yahan hoti hai. Create memes. Share laughs. Join the chaos.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0xashishtiwari/bakaiti.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/0xashishtiwari/bakaiti/issues"
+  },
+  "homepage": "https://github.com/0xashishtiwari/bakaiti#readme"
+}

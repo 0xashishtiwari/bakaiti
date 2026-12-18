@@ -3312,7 +3312,7 @@ export function MemeEditor({
           <button
             type="button"
             onClick={openBackgrounds}
-            className="absolute bottom-3 left-3 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-xs font-medium tabular-nums shadow-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="absolute bottom-16 left-3 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-xs font-medium tabular-nums shadow-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:bottom-3"
             aria-label={`Canvas size ${canvasSize.width} by ${canvasSize.height}. Open canvas settings`}
           >
             {canvasSize.width} × {canvasSize.height}
@@ -3384,35 +3384,38 @@ export function MemeEditor({
             <button
               key={item.id}
               type="button"
+              aria-label={item.label}
               onClick={() => openLeftPanel(item.id)}
-              className="flex min-w-12 flex-1 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10px] font-medium text-muted-foreground transition-all duration-150 ease-out hover:bg-muted hover:text-foreground active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10px] font-medium text-muted-foreground transition-all duration-150 ease-out hover:bg-muted hover:text-foreground active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              <Icon className="size-5" />
-              {item.label}
+              <Icon className="size-5 shrink-0" />
+              <span className="hidden min-[430px]:inline">{item.label}</span>
             </button>
           );
         })}
         <button
           type="button"
+          aria-label="Layers"
           onClick={() => {
             setRightTab("layers");
             setRightSheetOpen(true);
           }}
-          className="flex min-w-12 flex-1 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <Layers className="size-5" />
-          Layers
+          <Layers className="size-5 shrink-0" />
+          <span className="hidden min-[430px]:inline">Layers</span>
         </button>
         <button
           type="button"
+          aria-label="Adjust"
           onClick={() => {
             setRightTab("props");
             setRightSheetOpen(true);
           }}
-          className="flex min-w-12 flex-1 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <SlidersHorizontal className="size-5" />
-          Adjust
+          <SlidersHorizontal className="size-5 shrink-0" />
+          <span className="hidden min-[430px]:inline">Adjust</span>
         </button>
       </nav>
 

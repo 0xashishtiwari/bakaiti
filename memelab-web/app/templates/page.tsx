@@ -183,11 +183,11 @@ function TemplatesContent() {
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
             <Flame className="size-4 text-muted-foreground" aria-hidden /> Trending Now
           </h2>
-          <ul className="mt-2.5 flex flex-wrap gap-2">
+          <ul className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {topics.map((topic) => (
               <li
                 key={topic.id}
-                className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pr-3 pl-3 text-sm"
+                className="flex flex-col items-start gap-1 rounded-2xl border border-border bg-card px-3.5 py-2.5 text-sm sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:py-1 sm:pr-3 sm:pl-3"
               >
                 <span className="font-medium">{topic.name}</span>
                 <span className="text-xs text-muted-foreground">

@@ -550,7 +550,7 @@ export default function FeedPage() {
   };
 
   return (
-    <div className="grid w-full flex-1 sm:px-5 lg:grid-cols-[minmax(0,680px)_320px] lg:gap-10">
+    <div className="grid w-full flex-1 grid-cols-[minmax(0,1fr)] sm:px-5 lg:grid-cols-[minmax(0,680px)_320px] lg:gap-10">
       {/* Timeline — anchored right after the sidebar; leftover viewport
           space sits after the discovery rail, never between sidebar and feed. */}
       <div className="min-w-0 bg-card sm:border-x sm:border-border max-lg:mx-auto max-lg:w-full max-lg:max-w-[680px]">
@@ -696,7 +696,7 @@ export default function FeedPage() {
       {/* Discovery: second column on desktop; below the feed on tablet/mobile
           (same single mount — no hidden duplicate fetches). */}
       <aside
-        className="mx-auto w-full max-w-[680px] space-y-4 px-4 pt-8 pb-12 sm:px-5 lg:sticky lg:top-6 lg:h-fit lg:max-w-none lg:self-start lg:px-0 lg:pt-1 lg:pb-0"
+        className="mx-auto w-full min-w-0 max-w-[680px] space-y-4 px-4 pt-8 pb-12 sm:px-5 lg:sticky lg:top-6 lg:h-fit lg:max-w-none lg:self-start lg:px-0 lg:pt-1 lg:pb-0"
         aria-label="Discovery"
       >
         <TrendingAside />
