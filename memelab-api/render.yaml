@@ -6,7 +6,10 @@ services:
     name: memelab-api
     runtime: node
     plan: free
-    buildCommand: npm install && npx prisma migrate deploy && npx prisma generate && npm run build
+    # Migrate is retried up to 3 times: on the Neon pooler it can fail
+    # transiently with P1002 (advisory-lock timeout, usually a sleeping
+    # compute waking up), which otherwise fails the whole deploy.
+    buildCommand: 'npm install && attempt=1 && while ! npx prisma migrate deploy; do if [ "$attempt" -ge 3 ]; then exit 1; fi; attempt=$((attempt+1)); sleep 5; done && npx prisma generate && npm run build'
     startCommand: npm start
     healthCheckPath: /health
     envVars:
